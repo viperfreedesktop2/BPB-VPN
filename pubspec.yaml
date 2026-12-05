@@ -32,6 +32,8 @@ flutter:
   assets:
     # Minified worker uploaded to Cloudflare when the app deploys. Source: worker/worker.js
     - worker/worker.min.js
+    # SMTP bridge worker (WS to TCP relay) uploaded when deploying from SMTP settings.
+    - worker/smtp_bridge.js
     # Shown in Settings → About → License.
     - LICENSE
     # The status bar icon (android/…/drawable-*/ic_stat_vpn.png), for the home page title;

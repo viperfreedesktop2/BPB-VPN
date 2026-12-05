@@ -31,3 +31,21 @@ Future<XrayBuild> buildSsh(XrayContext ctx) {
     outboundAddrs: const [],
   );
 }
+
+/// SMTP connection: like SSH, route traffic through the SMTP tunnel's local SOCKS
+/// (the tunnel itself runs in the Kotlin sidecar, see SmtpEngine.kt), using the
+/// selected exit (if any).
+Future<XrayBuild> buildSmtp(XrayContext ctx) {
+  if (!ctx.profile.smtp.isConfigured) {
+    throw StateError('Configure the SMTP tunnel first in Settings → SMTP.');
+  }
+  return assemble(
+    ctx,
+    outbounds: [
+      ...chainOutbounds(ctx),
+      outbound.Socks(tag: 'proxy', address: '127.0.0.1', port: smtpPort),
+    ],
+    isBalancer: false,
+    outboundAddrs: const [],
+  );
+}

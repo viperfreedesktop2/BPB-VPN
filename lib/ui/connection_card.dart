@@ -27,6 +27,7 @@ class ConnectionCard extends StatelessWidget {
     ExitNode.worker => switch (mode) {
       ConnectionMode.worker => const ['TCP'],
       ConnectionMode.ssh => const ['TCP'],
+      ConnectionMode.smtp => const ['TCP'],
       ConnectionMode.warp || ConnectionMode.masque => const ['TCP', 'UDP'],
       _ => const [],
     },
@@ -213,6 +214,7 @@ class _TypeSelector extends StatelessWidget {
     ConnectionMode.masque => 'HTTPS',
     ConnectionMode.serverless => 'Direct',
     ConnectionMode.ssh => 'SSH',
+    ConnectionMode.smtp => 'SMTP',
     // Psiphon's tunnels are all SSH based, under various obfuscation layers.
     ConnectionMode.psiphon => 'SSH',
     ConnectionMode.tor => 'Onion',

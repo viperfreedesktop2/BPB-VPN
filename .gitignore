@@ -46,4 +46,5 @@
 
 # Worker
 !/worker/worker.js
+!/worker/smtp_bridge.js
 !/worker/package.json

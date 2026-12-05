@@ -190,7 +190,7 @@ class AppState extends ChangeNotifier {
   // region connection type
 
   /// The connection types that can be used: Worker with an account that has both deployments,
-  /// WARP / MASQUE once registered, SSH when configured; Psiphon, Tor and Serverless always.
+  /// WARP / MASQUE once registered, SSH / SMTP when configured; Psiphon, Tor and Serverless always.
   List<ConnectionMode> get availableModes => [
     for (final m in const [
       ConnectionMode.worker,
@@ -199,6 +199,7 @@ class AppState extends ChangeNotifier {
       ConnectionMode.psiphon,
       ConnectionMode.tor,
       ConnectionMode.ssh,
+      ConnectionMode.smtp,
       ConnectionMode.serverless,
     ])
       if (switch (m) {
@@ -206,6 +207,7 @@ class AppState extends ChangeNotifier {
         ConnectionMode.warp => profile.warp.account != null,
         ConnectionMode.masque => profile.masque.account != null,
         ConnectionMode.ssh => profile.ssh.isConfigured,
+        ConnectionMode.smtp => profile.smtp.isConfigured,
         _ => true,
       })
         m,
@@ -727,6 +729,9 @@ class AppState extends ChangeNotifier {
           : null,
       sshConfig: mode == ConnectionMode.ssh
           ? jsonEncode(profile.ssh.toJson())
+          : null,
+      smtpConfig: mode == ConnectionMode.smtp
+          ? jsonEncode(profile.smtp.toJson())
           : null,
       browserDialer:
           mode == ConnectionMode.worker &&

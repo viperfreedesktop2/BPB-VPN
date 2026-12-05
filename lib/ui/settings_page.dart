@@ -27,6 +27,7 @@ import 'prefs.dart';
 import 'routing_page.dart';
 import 'tor_bridges_page.dart';
 import 'ssh_settings_page.dart';
+import 'smtp_settings_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -577,6 +578,25 @@ class SettingsPage extends StatelessWidget {
                 trailing: const Icon(Symbols.chevron_right_rounded),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SshSettingsPage()),
+                ),
+              ),
+            ],
+          ),
+
+          const SectionHeader('SMTP'),
+          SettingsCard(
+            children: [
+              ListTile(
+                leading: const Icon(Symbols.mail_rounded),
+                title: const Text('SMTP tunnel'),
+                subtitle: Text(
+                  p.smtp.isConfigured
+                      ? '${p.smtp.username}@${p.smtp.serverHost}:${p.smtp.serverPort}'
+                      : 'Connection and settings',
+                ),
+                trailing: const Icon(Symbols.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SmtpSettingsPage()),
                 ),
               ),
             ],

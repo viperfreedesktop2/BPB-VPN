@@ -83,6 +83,7 @@ void main() {
       ConnectionMode.warp,
       ConnectionMode.masque,
       ConnectionMode.ssh,
+      ConnectionMode.smtp,
     ]);
   });
 

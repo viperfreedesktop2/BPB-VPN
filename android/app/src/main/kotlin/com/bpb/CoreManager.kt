@@ -218,6 +218,8 @@ object ConfigStore {
         val psiphonConfig: String? = null,
         /** SSH settings (JSON); the SSH SOCKS server runs inside the Go core process. */
         val sshConfig: String? = null,
+        /** SMTP settings (JSON); the SMTP SOCKS server runs in the Kotlin sidecar (SmtpEngine). */
+        val smtpConfig: String? = null,
         /** Worker's Browser Dialer: Xray's WebSockets are opened by a WebView (see BrowserDialer). */
         val browserDialer: Boolean = false,
         /** Verify internet reachability before reporting this connection as connected. */
@@ -240,6 +242,7 @@ object ConfigStore {
             .putString("torCustomBridges", options.torCustomBridges.joinToString("\n"))
             .putString("psiphonConfig", options.psiphonConfig)
             .putString("sshConfig", options.sshConfig)
+            .putString("smtpConfig", options.smtpConfig)
             .putBoolean("browserDialer", options.browserDialer)
             .putBoolean("verifyConnection", options.verifyConnection)
             .apply()
@@ -274,6 +277,7 @@ object ConfigStore {
                 ?.split('\n')?.filter { it.isNotBlank() } ?: emptyList(),
             psiphonConfig = prefs.getString("psiphonConfig", null),
             sshConfig = prefs.getString("sshConfig", null),
+            smtpConfig = prefs.getString("smtpConfig", null),
             browserDialer = prefs.getBoolean("browserDialer", false),
             verifyConnection = prefs.getBoolean("verifyConnection", false),
         )

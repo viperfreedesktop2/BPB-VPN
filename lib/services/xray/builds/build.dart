@@ -37,6 +37,7 @@ Future<XrayBuild> buildConnection(
     return buildWarp(ctx, variant == ConnectionVariant.obfuscated);
   }
   if (mode == ConnectionMode.ssh) return buildSsh(ctx);
+  if (mode == ConnectionMode.smtp) return buildSmtp(ctx);
 
   final worker = ctx.worker;
   if (worker == null || ctx.uuid == null) {

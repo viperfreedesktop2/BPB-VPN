@@ -23,6 +23,8 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import com.bpb.smtp.ZipImporter
+import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
@@ -39,9 +41,13 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_NOTIFICATIONS = 0x0B9C
         private const val REQUEST_PICK_FILE = 0x0B9D
         private const val REQUEST_SAVE_FILE = 0x0B9E
+        private const val REQUEST_PICK_ZIP = 0x0BA0
 
         /** Larger "settings files" are rejected rather than read into memory. */
         private const val MAX_PICKED_BYTES = 1 shl 20
+
+        /** Client zips (config + CA) are small; anything bigger isn't one. */
+        private const val MAX_ZIP_BYTES = 5 shl 20
     }
 
     private val background = Executors.newFixedThreadPool(4)
@@ -53,6 +59,7 @@ class MainActivity : FlutterActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingPrepare: MethodChannel.Result? = null
     private var pendingPick: MethodChannel.Result? = null
+    private var pendingPickZip: MethodChannel.Result? = null
 
     /** Android 7-9: waiting for the Save-as screen, with the content to write. */
     private var pendingSave: Pair<MethodChannel.Result, String>? = null
@@ -167,6 +174,7 @@ class MainActivity : FlutterActivity() {
                         torCustomBridges = call.argument<List<String>>("torCustomBridges") ?: emptyList(),
                         psiphonConfig = call.argument<String>("psiphonConfig"),
                         sshConfig = call.argument<String>("sshConfig"),
+                        smtpConfig = call.argument<String>("smtpConfig"),
                         browserDialer = call.argument<Boolean>("browserDialer") ?: false,
                         verifyConnection = call.argument<Boolean>("verifyConnection") ?: false,
                     )
@@ -186,6 +194,7 @@ class MainActivity : FlutterActivity() {
                 title = call.argument<String>("title") ?: "Share",
             )
             "pickFile" -> pickFile(result)
+            "importSmtpZip" -> pickSmtpZip(result)
             "saveFile" -> saveFile(
                 result,
                 name = call.argument<String>("name") ?: "file.json",
@@ -406,6 +415,17 @@ class MainActivity : FlutterActivity() {
             runInBackground(pending) { readPickedFile(uri) }
             return
         }
+        if (requestCode == REQUEST_PICK_ZIP) {
+            val pending = pendingPickZip ?: return
+            pendingPickZip = null
+            val uri = data?.data
+            if (resultCode != RESULT_OK || uri == null) {
+                pending.success(null)
+                return
+            }
+            runInBackground(pending) { readSmtpZip(uri) }
+            return
+        }
         if (requestCode == REQUEST_VPN) {
             pendingPrepare?.success(resultCode == RESULT_OK)
             pendingPrepare = null
@@ -518,6 +538,43 @@ class MainActivity : FlutterActivity() {
             if (bytes.size > MAX_PICKED_BYTES) throw IllegalStateException("The file is too large")
             return mapOf("name" to name, "content" to String(bytes, Charsets.UTF_8))
         }
+    }
+
+    /** Picks an SMTP client zip; the parsed fields come back from [readSmtpZip]. */
+    private fun pickSmtpZip(result: MethodChannel.Result) {
+        pendingPickZip?.success(null)
+        pendingPickZip = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+            .putExtra(
+                Intent.EXTRA_MIME_TYPES,
+                arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")
+            )
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_PICK_ZIP)
+    }
+
+    /** The SMTP client zip's config.yaml fields and ca.crt (PEM), by their Dart names. */
+    private fun readSmtpZip(uri: Uri): Map<String, String> {
+        val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        } ?: ""
+        val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("Can't open the file")
+        val bytes = input.use { it.readBytes() }
+        if (bytes.size > MAX_ZIP_BYTES) throw IllegalStateException("The file is too large")
+        val imported = ZipImporter.import(ByteArrayInputStream(bytes))
+        if (imported.serverHost == null && imported.caCert == null) {
+            throw IllegalStateException("That zip has no config.yaml or ca.crt in it")
+        }
+        return mapOf(
+            "name" to name,
+            "serverHost" to (imported.serverHost ?: ""),
+            "serverPort" to (imported.serverPort?.toString() ?: ""),
+            "username" to (imported.username ?: ""),
+            "secret" to (imported.secret ?: ""),
+            "caCertPem" to (imported.caCert?.toString(Charsets.UTF_8) ?: ""),
+        )
     }
 
     // endregion

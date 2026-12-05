@@ -74,6 +74,8 @@ dependencies {
     implementation(files("libs/core.aar"))
     // FileProvider, for sharing exported settings files.
     implementation("androidx.core:core:1.13.1")
+    // SMTP tunnel sidecar (WebSocket to the bridge Worker, DoH).
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     testImplementation("junit:junit:4.13.2")
 }
 

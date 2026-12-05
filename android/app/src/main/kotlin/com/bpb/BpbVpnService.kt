@@ -18,6 +18,7 @@ import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
+import com.bpb.smtp.SmtpEngine
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.ScheduledFuture
@@ -157,6 +158,13 @@ class BpbVpnService : VpnService() {
             if (options.browserDialer) BrowserDialer.start(this)
             CoreManager.controller.configureSSH(options.sshConfig ?: "").let { error ->
                 if (error.isNotEmpty()) throw IllegalStateException(error)
+            }
+            // The SMTP tunnel's SOCKS must be listening (and connected) before Xray
+            // starts, like SSH's inside the Go core.
+            options.smtpConfig?.let { smtpConfig ->
+                SmtpEngine.start(this, smtpConfig).let { error ->
+                    if (error.isNotEmpty()) throw IllegalStateException(error)
+                }
             }
 
             if (options.proxyOnly) {
@@ -472,6 +480,7 @@ class BpbVpnService : VpnService() {
         TrafficMeter.reset()
         ExitProcess.stop()
         BrowserDialer.stop()
+        SmtpEngine.stop()
         try {
             if (CoreManager.controller.isRunning) CoreManager.controller.stop()
         } catch (e: Exception) {

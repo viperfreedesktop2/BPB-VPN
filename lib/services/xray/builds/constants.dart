@@ -52,6 +52,9 @@ const exitPort = 10829;
 /// SSH's local SOCKS connection outbound, separate from the exit-process SOCKS port.
 const sshPort = 1080;
 
+/// SMTP tunnel's local SOCKS connection outbound (see SmtpEngine.kt).
+const smtpPort = 1081;
+
 /// The exit process's DNS server, the remote DNS of the Psiphon / Tor types: Tor's DNSPort,
 /// or Psiphon's own resolver (psiphon/dns.go).
 const exitDnsPort = 10830;

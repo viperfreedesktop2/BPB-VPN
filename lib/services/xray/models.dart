@@ -20,7 +20,10 @@ enum ConnectionMode {
   serverless('Serverless'),
 
   /// SSH tunnel exposed to Xray as a local SOCKS5 proxy.
-  ssh('SSH');
+  ssh('SSH'),
+
+  /// SMTP tunnel (via a Cloudflare Worker bridge) exposed to Xray as a local SOCKS5 proxy.
+  smtp('SMTP');
 
   final String label;
   const ConnectionMode(this.label);
@@ -29,7 +32,7 @@ enum ConnectionMode {
 
   /// Modes whose running connection is checked before it is reported as connected.
   bool get verifiesConnection =>
-      this == worker || this == warp || this == masque || this == ssh;
+      this == worker || this == warp || this == masque || this == ssh || this == smtp;
 
   /// Modes that connect through the deployed worker.
   bool get needsWorker => this == worker;

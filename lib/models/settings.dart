@@ -777,6 +777,68 @@ class SshSettings {
       (password.isNotEmpty || privateKey.trim().isNotEmpty);
 }
 
+/// SMTP tunnel settings: the smtp-tunnel-proxy server (from the client zip made by
+/// smtp-tunnel-adduser) and the Cloudflare Worker bridge that relays to it. Private:
+/// left out of exported files, like [SshSettings].
+class SmtpSettings {
+  /// The tunnel server's hostname (also the TLS server name / certificate name).
+  final String serverHost;
+
+  /// The tunnel server's public port (the server itself listens on 587).
+  final int serverPort;
+  final String username;
+  final String secret;
+
+  /// The server's CA certificate (PEM, from the client zip's ca.crt).
+  final String caCertPem;
+
+  /// The deployed bridge Worker's https URL (its workers.dev host).
+  final String workerUrl;
+
+  /// The random key embedded in the deployed bridge Worker (sent as ?key=).
+  final String workerKey;
+
+  /// Cloudflare credentials for deploying the bridge Worker (prefilled from a saved
+  /// account when there is one).
+  final String cfToken;
+  final String cfAccountId;
+
+  const SmtpSettings({
+    this.serverHost = '', this.serverPort = 587, this.username = '',
+    this.secret = '', this.caCertPem = '', this.workerUrl = '',
+    this.workerKey = '', this.cfToken = '', this.cfAccountId = '',
+  });
+
+  static SmtpSettings parse(Object? value) {
+    final j = _map(value);
+    const d = SmtpSettings();
+    return SmtpSettings(
+      serverHost: _str(j['serverHost'], d.serverHost),
+      serverPort: _int(j['serverPort'], d.serverPort),
+      username: _str(j['username'], d.username),
+      secret: _str(j['secret'], d.secret),
+      caCertPem: _str(j['caCertPem'], d.caCertPem),
+      workerUrl: _str(j['workerUrl'], d.workerUrl),
+      workerKey: _str(j['workerKey'], d.workerKey),
+      cfToken: _str(j['cfToken'], d.cfToken),
+      cfAccountId: _str(j['cfAccountId'], d.cfAccountId),
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'serverHost': serverHost, 'serverPort': serverPort, 'username': username,
+    'secret': secret, 'caCertPem': caCertPem, 'workerUrl': workerUrl,
+    'workerKey': workerKey, 'cfToken': cfToken, 'cfAccountId': cfAccountId,
+  };
+
+  bool get isConfigured =>
+      serverHost.trim().isNotEmpty &&
+      username.trim().isNotEmpty &&
+      secret.isNotEmpty &&
+      caCertPem.trim().isNotEmpty &&
+      workerUrl.trim().isNotEmpty;
+}
+
 class MasqueSettings {
   /// Transport used by MASQUE: HTTP/2 over TCP or HTTP/3 over QUIC.
   final String transport;
@@ -975,6 +1037,7 @@ class Profile {
   final MasqueSettings masque;
   final ServerlessSettings serverless;
   final SshSettings ssh;
+  final SmtpSettings smtp;
   final TorSettings tor;
 
   /// The saved chain proxies (Settings → Chain proxies); which one a connection uses is the
@@ -1015,6 +1078,7 @@ class Profile {
     this.masque = const MasqueSettings(),
     this.serverless = const ServerlessSettings(),
     this.ssh = const SshSettings(),
+    this.smtp = const SmtpSettings(),
     this.tor = const TorSettings(),
     this.chains = const [],
     this.fragments = const [Fragment()],
@@ -1030,6 +1094,7 @@ class Profile {
     masque: MasqueSettings.parse(j['masque']),
     serverless: ServerlessSettings.parse(j['serverless']),
     ssh: SshSettings.parse(j['ssh']),
+    smtp: SmtpSettings.parse(j['smtp']),
     tor: TorSettings.parse(j['tor']),
     chains: (j['chains'] as List? ?? const [])
         .map(ChainProxy.parse)
@@ -1053,6 +1118,7 @@ class Profile {
     'masque': masque.toJson(),
     'serverless': serverless.toJson(),
     'ssh': ssh.toJson(),
+    'smtp': smtp.toJson(),
     'tor': tor.toJson(),
     'chains': chains.map((c) => c.toJson()).toList(),
     'fragments': fragments.map((f) => f.toJson()).toList(),
@@ -1085,6 +1151,8 @@ class Profile {
     drop('tor', 'bridges');
     // SSH credentials are private device data and never leave this device.
     json.remove('ssh');
+    // The SMTP tunnel's secret, CA and Cloudflare token are private too.
+    json.remove('smtp');
     return json;
   }
 
@@ -1093,7 +1161,8 @@ class Profile {
       .updated('warp.account', warp.account?.toJson())
       .updated('masque.account', masque.account?.toJson())
       .updated('tor.bridges', tor.bridges)
-      .updated('ssh', ssh.toJson());
+      .updated('ssh', ssh.toJson())
+      .updated('smtp', smtp.toJson());
 
   /// A copy with [path] ("vless.ech.enabled") set to [value], re-validated.
   Profile updated(String path, Object? value) =>

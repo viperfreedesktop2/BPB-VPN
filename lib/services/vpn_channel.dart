@@ -74,6 +74,7 @@ class VpnChannel {
     List<String> torCustomBridges = const [],
     Map<String, dynamic>? psiphonConfig,
     String? sshConfig,
+    String? smtpConfig,
     bool browserDialer = false,
     bool verifyConnection = false,
   }) => _methods.invokeMethod('start', {
@@ -96,6 +97,7 @@ class VpnChannel {
     // Psiphon config fields for the mode, added to the app's psiphon_config.json (see PsiphonExit.kt).
     'psiphonConfig': psiphonConfig == null ? null : jsonEncode(psiphonConfig),
     'sshConfig': sshConfig,
+    'smtpConfig': smtpConfig,
     // Worker's Browser Dialer: Xray's WebSockets are opened by a WebView (see BrowserDialer.kt).
     'browserDialer': browserDialer,
     'verifyConnection': verifyConnection,
@@ -159,6 +161,12 @@ class VpnChannel {
     if (file == null) return null;
     return (name: file['name'] ?? '', content: file['content'] ?? '');
   }
+
+  /// Opens the system file picker for an SMTP client zip (config.yaml + ca.crt, parsed
+  /// natively) and returns its fields (serverHost, serverPort, username, secret,
+  /// caCertPem), or null if cancelled. Missing entries come back as empty strings.
+  static Future<Map<String, String>?> importSmtpZip() async =>
+      _methods.invokeMapMethod<String, String>('importSmtpZip');
 
   static Future<void> stop() => _methods.invokeMethod('stop');
 

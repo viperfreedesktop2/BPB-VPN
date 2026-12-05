@@ -30,6 +30,8 @@ void main() {
       500,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Check for updates'));
+    await tester.pump();
     await tester.tap(find.text('Check for updates'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
